@@ -1,4 +1,4 @@
-import { L, esc, ask, toast } from './core.js';
+import { L, lang, esc, ask, toast } from './core.js';
 import { EXAM_API, SIGNER } from './exam-config.js';
 
 const main = document.getElementById('main'), top = document.getElementById('top');
@@ -13,7 +13,7 @@ const keep = v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : loc
 async function api(body, tries = 1) {
   for (let i = 0; ; i++) {
     try {
-      const r = await fetch(EXAM_API, { method: 'POST', credentials: 'omit', body: JSON.stringify(body) });
+      const r = await fetch(EXAM_API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ ...body, lang }) });
       return await r.json();
     } catch (e) {
       if (i + 1 >= tries) return { ok: false, net: true, error: L('تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.', 'Could not reach the server. Check your connection and try again.') };
@@ -33,7 +33,7 @@ function rules() {
     L(`المدة ${info.minutes} دقيقة، ويُسلَّم الاختبار تلقائيًا عند انتهائها.`, `You have ${info.minutes} minutes. The exam submits itself when time runs out.`),
     L(`درجة النجاح ${info.passPercent}%.`, `The pass mark is ${info.passPercent}%.`),
     a ? L(`لكل بريد إلكتروني ${a} محاولات، وتُحسب المحاولة بمجرد البدء.`, `Each email has ${a} attempts. An attempt counts once you start it.`) : '',
-    L('الأسئلة باللغة العربية.', 'Questions are in Arabic.')
+    info.langs ? L('الأسئلة متاحة بالعربية والإنجليزية.', 'Questions are available in Arabic and English.') : L('الأسئلة باللغة العربية.', 'Questions are in Arabic.')
   ].filter(Boolean).map(t => `<li>${t}</li>`).join('');
 }
 
@@ -42,16 +42,18 @@ function intro() {
   main.innerHTML = `<div class="wrap xwrap sheet"><div class="xintro"><section><h2>${L('قبل أن تبدأ', 'Before you start')}</h2><ul class="xrules">${rules()}</ul></section>
   <form class="panel xform" novalidate><label class="f"><span>${L('الاسم الكامل كما سيظهر على الشهادة', 'Full name as it should appear on the certificate')}</span><input name="name" autocomplete="name" maxlength="60"></label>
   <label class="f"><span>${L('البريد الإلكتروني', 'Email')}</span><input name="email" type="email" autocomplete="email" dir="ltr" maxlength="120"></label>
+  <fieldset class="xlang"${info.langs ? '' : ' hidden'}><legend>${L('لغة الأسئلة', 'Question language')}</legend>${[['ar', 'العربية'], ['en', 'English']].map(([v, n]) => `<label lang="${v}"><input type="radio" name="ql" value="${v}"${v === lang ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset>
   <button class="btn pri" type="submit">${L('ابدأ الاختبار', 'Start the exam')}</button><div class="err" role="alert"></div></form></div>
   <section class="xverify"><h2>${L('التحقق من شهادة', 'Verify a certificate')}</h2><form novalidate><input name="cert" dir="ltr" placeholder="QM-XXXXXXXX" aria-label="${L('رقم الشهادة', 'Certificate number')}"><button class="btn">${L('تحقق', 'Verify')}</button></form><output></output></section></div>`;
   const f = main.querySelector('.xform'), err = f.querySelector('.err'), v = main.querySelector('.xverify form'), out = main.querySelector('.xverify output');
+  const key = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
   f.onsubmit = async e => {
     e.preventDefault();
     const b = f.querySelector('button'), label = b.textContent; b.disabled = true; b.textContent = L('جارٍ تجهيز الأسئلة…', 'Preparing your questions…'); err.textContent = '';
-    const r = await api({ action: 'start', name: f.name.value, email: f.email.value });
+    const r = await api({ action: 'start', name: f.elements.name.value, email: f.elements.email.value, key }, 3);
     b.disabled = false; b.textContent = label;
     if (!r.ok) { err.textContent = r.error; return; }
-    S = { id: r.id, q: r.questions, a: r.questions.map(() => -1), i: 0, end: Date.now() + r.seconds * 1000 };
+    S = { id: r.id, q: r.questions, a: r.questions.map(() => -1), i: 0, lang: f.elements.ql.value, ui: lang, end: Date.now() + r.seconds * 1000 };
     keep(S); run();
   };
   const check = async cert => {
@@ -69,7 +71,7 @@ const left = () => Math.max(0, Math.round((S.end - Date.now()) / 1000));
 function run() {
   head.hidden = true;
   main.innerHTML = `<div class="xbar"><div class="wrap xwrap"><span id="xn"></span><span class="xtime" role="timer" aria-label="${L('الوقت المتبقي', 'Time left')}"></span></div><div class="xprog"><i></i></div></div>
-  <div class="wrap xwrap sheet xrun" dir="rtl"><section class="xq" lang="ar"></section><aside class="xmap"><h3></h3><div class="xdots">${S.q.map((_, i) => `<button type="button" data-i="${i}">${i + 1}</button>`).join('')}</div><button class="btn" data-end>${L('تسليم الاختبار', 'Submit exam')}</button></aside></div>`;
+  <div class="wrap xwrap sheet xrun"><section class="xq"></section><aside class="xmap"><h3></h3><div class="xdots">${S.q.map((_, i) => `<button type="button" data-i="${i}">${i + 1}</button>`).join('')}</div><button class="btn" data-end>${L('تسليم الاختبار', 'Submit exam')}</button></aside></div>`;
   main.querySelector('.xdots').onclick = e => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i); };
   main.querySelector('[data-end]').onclick = finish;
   question(); clock(); clearInterval(tick); tick = setInterval(clock, 500);
@@ -90,8 +92,8 @@ function paint() {
   main.querySelectorAll('.xdots button').forEach((b, i) => { b.classList.toggle('on', S.a[i] >= 0); i === S.i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); });
 }
 function question() {
-  const q = S.q[S.i], last = S.i === S.q.length - 1, host = main.querySelector('.xq');
-  host.innerHTML = `<h2 tabindex="-1" id="xt">${esc(q.t)}</h2><div class="xo" role="radiogroup" aria-labelledby="xt">${q.o.map((o, i) => `<label><input type="radio" name="o" value="${i}"${S.a[S.i] === i ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>
+  const raw = S.q[S.i], en = S.lang === 'en' && raw.te, q = en ? { t: raw.te, o: raw.oe } : raw, last = S.i === S.q.length - 1, host = main.querySelector('.xq');
+  host.innerHTML = `<h2 tabindex="-1" id="xt" lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}">${esc(q.t)}</h2><div class="xo" lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}" role="radiogroup" aria-labelledby="xt">${q.o.map((o, i) => `<label><input type="radio" name="o" value="${i}"${S.a[S.i] === i ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>
   <div class="xnav"><button class="btn" data-p${S.i ? '' : ' disabled'}>${L('السابق', 'Previous')}</button><button class="btn pri" data-n>${last ? L('تسليم الاختبار', 'Submit exam') : L('التالي', 'Next')}</button></div>`;
   host.querySelector('.xo').onchange = e => { S.a[S.i] = +e.target.value; keep(S); paint(); };
   host.querySelector('[data-p]').onclick = () => go(S.i - 1);
@@ -119,7 +121,7 @@ async function result(r) {
   const title = r.passed ? L('مبروك، اجتزت الاختبار', 'Congratulations, you passed') : r.late ? L('وصل التسليم بعد انتهاء الوقت', 'Your exam arrived after time ran out') : L('لم تجتز الاختبار هذه المرة', 'You did not pass this time');
   main.innerHTML = `<div class="wrap xwrap sheet"><div class="xres"><div class="xscore ${r.passed ? 'ok' : 'no'}">${r.score}<small> / ${r.total}</small></div><div><h2 tabindex="-1">${title}</h2><p class="mute" style="margin-top:8px">${L(`نسبتك ${r.percent}%، ودرجة النجاح ${r.passPercent}%.`, `You scored ${r.percent}%. The pass mark is ${r.passPercent}%.`)}</p></div></div>
   ${r.passed ? `<section class="xcert"><canvas width="2480" height="1754" role="img" aria-label="${L('شهادة اجتياز باسم', 'Certificate for')} ${esc(r.name)}"></canvas><div class="xacts"><button class="btn pri" data-d>${L('تنزيل الشهادة', 'Download certificate')}</button><button class="btn" data-p>${L('طباعة أو حفظ PDF', 'Print or save as PDF')}</button></div></section>` : ''}
-  ${r.review.length ? `<section class="xrev"><h2>${L('راجع هذه الأيام', 'Review these days')}</h2><p class="mute">${L('أيام السلسلة التي أخطأت في أسئلتها أو تركتها.', 'Days of the series where you missed the question.')}</p><ul dir="rtl">${r.review.map(d => `<li><b>اليوم ${d.day}</b><span>${esc(d.title)}</span></li>`).join('')}</ul></section>` : ''}
+  ${r.review.length ? `<section class="xrev"><h2>${L('راجع هذه الأيام', 'Review these days')}</h2><p class="mute">${L('أيام السلسلة التي أخطأت في أسئلتها أو تركتها.', 'Days of the series where you missed the question.')}</p><ul>${r.review.map(d => `<li><b>${L('اليوم', 'Day')} ${d.day}</b><span>${esc(L(d.title, d.titleEn || d.title))}</span></li>`).join('')}</ul></section>` : ''}
   <div class="xacts"><button class="btn" data-x>${L('العودة إلى صفحة الاختبار', 'Back to the exam page')}</button></div></div>`;
   window.scrollTo(0, 0); main.querySelector('h2').focus({ preventScroll: true });
   main.querySelector('[data-x]').onclick = () => { history.replaceState(null, '', location.pathname); intro(); };
@@ -163,8 +165,9 @@ export async function certificate(c, r) {
 (async () => {
   if (!EXAM_API) { head.hidden = false; main.innerHTML = `<div class="wrap xwrap sheet"><h2>${L('الاختبار غير متاح الآن', 'The exam is not available yet')}</h2><p class="mute" style="margin-top:8px">${L('سيُفتح قريبًا.', 'It will open soon.')}</p></div>`; return; }
   S = load();
+  if (S && S.q && S.a && S.ui && S.ui !== lang) { S.lang = S.ui = lang; keep(S); }
   if (S && S.q && S.a) return left() ? run() : submit();
   S = null; intro();
   const r = await api({ action: 'info' }, 2);
-  if (r.ok) { info = r; const u = main.querySelector('.xrules'); if (u) u.innerHTML = rules(); }
+  if (r.ok) { info = r; const u = main.querySelector('.xrules'); if (u) u.innerHTML = rules(); const g = main.querySelector('.xlang'); if (g) g.hidden = !info.langs; }
 })();
