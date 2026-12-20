@@ -1,0 +1,56 @@
+/* exam page: one question at a time, with the answer sheet alongside */
+.xwrap{max-width:1040px}
+.xhead h1{margin-top:4px}
+.xhead p{color:var(--onbrand2);margin-top:10px;max-width:62ch;font-size:17px}
+.xintro{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:28px 48px;align-items:start}
+.xrules{margin:18px 0 0;padding-inline-start:20px;display:grid;gap:8px}
+.xrules li::marker{color:var(--brand2)}
+.xform{display:grid;gap:14px}
+.xform .btn{width:100%;min-height:50px;font-size:16px}
+.xverify{margin-top:36px;padding-top:24px;border-top:1px solid var(--line)}
+.xverify form{display:flex;gap:10px;max-width:460px;margin-top:12px}
+.xverify form .btn{flex:none}
+.xverify output{display:block;margin-top:12px}
+.xrun{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:24px 40px;align-items:start}
+.xbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.xbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
+.xtime{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr}
+.xtime.low{color:var(--red)}
+.xprog{height:4px;background:var(--panel)}
+.xprog i{display:block;height:100%;background:var(--brand2);transition:width .2s}
+.xq h2{font-size:clamp(20px,2.4vw,25px);line-height:1.5;outline:none}
+.xo{display:grid;gap:10px;margin:22px 0 26px;padding:0;border:0}
+.xo label{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;min-height:52px;line-height:1.6}
+.xo label:hover{border-color:var(--brand2)}
+.xo label:has(:checked){border-color:var(--brand2);background:color-mix(in srgb,var(--brand2) 10%,var(--bg));box-shadow:inset 0 0 0 1px var(--brand2)}
+.xo label:has(:focus-visible){outline:3px solid #f2b84b;outline-offset:2px}
+.xo input{width:20px;height:20px;min-height:0;flex:none;margin:3px 0 0;accent-color:var(--brand2)}
+.xo input:focus-visible{outline:none}
+.xnav{display:flex;gap:10px}
+.xnav .btn{min-width:110px}
+.xnav .btn.pri{margin-inline-start:auto}
+.xmap h3{margin-bottom:12px}
+.xdots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.xdots button{aspect-ratio:1;min-height:34px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--mute);font:500 14px var(--f);cursor:pointer;padding:0;font-variant-numeric:tabular-nums}
+.xdots .on{background:var(--brand2);border-color:var(--brand2);color:light-dark(#fff,#0c1316)}
+.xdots [aria-current]{outline:2px solid var(--ink);outline-offset:1px}
+.xmap .btn{width:100%;margin-top:16px}
+.xres{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 36px;align-items:center}
+.xscore{font-size:clamp(56px,9vw,92px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;direction:ltr}
+.xscore small{font-size:.42em;font-weight:500;color:var(--mute)}
+.xscore.ok{color:var(--green)}.xscore.no{color:var(--red)}
+.xcert{margin-top:32px}
+.xcert canvas{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px}
+.xacts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.xrev{margin-top:36px}
+.xrev ul{list-style:none;margin:14px 0 0;padding:0;columns:2 320px;column-gap:40px}
+.xrev li{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.xrev b{color:var(--brand2);white-space:nowrap}
+@media(max-width:800px){.xintro,.xrun{grid-template-columns:minmax(0,1fr)}.xdots{grid-template-columns:repeat(10,minmax(0,1fr))}.xdots button{min-height:30px;font-size:13px}}
+@media(max-width:520px){.xres{grid-template-columns:minmax(0,1fr)}.xscore{justify-self:start}.xnav .btn{flex:1;min-width:0}.xacts .btn{flex:1 1 100%}}
+@page{size:A4 landscape;margin:0}
+@media print{
+ body[data-page=exam]>:not(main),body[data-page=exam] main :not(.xcert):not(:has(.xcert)):not(.xcert *){display:none!important}
+ .xcert{margin:0}.xcert .xacts,.xcert h2{display:none!important}
+ .xcert canvas{width:297mm;height:210mm;border:0;border-radius:0}
+}

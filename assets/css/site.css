@@ -297,3 +297,4 @@ svg text{font-family:var(--f);font-size:13px;fill:var(--mute);paint-order:stroke
 .aq select.r-MA{border-color:var(--red);color:var(--red)}
 @media(max-width:860px){.aq{grid-template-columns:3.6em minmax(0,1fr)}.aq select,.aq input[data-f=ev]{grid-column:2}}
 .card .ab.sm{font-size:12.5px}
+@media(max-width:480px){.nav{gap:0}.nav a,.nav button{padding-inline:8px;font-size:14px}}
